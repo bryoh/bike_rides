@@ -1,0 +1,12 @@
+stravalib
+python-dotenv
+streamlit
+pandas
+numpy
+requests
+plotly
+statsmodels
+scipy
+polyline
+folium
+streamlit-folium
