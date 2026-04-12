@@ -1,0 +1,31 @@
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: tailscale-gateway
+    hostname: bike-rides-app
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+    volumes:
+      - tailscale-data:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    restart: always
+
+  bike-rides:
+    build: .
+    container_name: bike-rides-app
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    env_file:
+      - .env
+    volumes:
+      - ./cycling_data.db:/app/cycling_data.db
+      - ./tokens.json:/app/tokens.json
+    restart: unless-stopped
+
+volumes:
+  tailscale-data:
