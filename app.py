@@ -3,12 +3,11 @@ import pandas as pd
 import sqlite3
 import numpy as np
 import polyline
-import plotly.express as px
-import plotly.graph_objects as go
+import plotly.express as px  # type: ignore
+import plotly.graph_objects as go  # type: ignore
 import os
-from datetime import datetime, timedelta
+from typing import Any
 from physics import PhysicsEngine, FatigueModel
-from weather import WeatherManager
 
 st.set_page_config(page_title="Cycling Performance Dashboard", layout="wide")
 
@@ -76,14 +75,14 @@ st.sidebar.markdown("---")
 st.sidebar.header("Sync Status")
 try:
     conn = sqlite3.connect(DB_PATH)
-    total_act = pd.read_sql_query("SELECT COUNT(*) FROM activities", conn).iloc[0,0]
-    synced_act = pd.read_sql_query("SELECT COUNT(DISTINCT activity_id) FROM segment_efforts", conn).iloc[0,0]
+    total_act = int(pd.read_sql_query("SELECT COUNT(*) FROM activities", conn).iloc[0, 0])  # type: ignore
+    synced_act = int(pd.read_sql_query("SELECT COUNT(DISTINCT activity_id) FROM segment_efforts", conn).iloc[0, 0])  # type: ignore
     conn.close()
     
     st.sidebar.write(f"Activities: {total_act}")
     st.sidebar.write(f"Synced (Segment Efforts): {synced_act}")
     
-    progress = synced_act / total_act if total_act > 0 else 0
+    progress = float(synced_act) / float(total_act) if total_act > 0 else 0.0
     st.sidebar.progress(progress)
     
     if st.sidebar.button("Fetch More Data (Next Batch)"):
@@ -240,7 +239,7 @@ try:
                     slat, slon = eval(act_row['start_latlng'].replace("root=", ""))
                     elat, elon = eval(act_row['end_latlng'].replace("root=", ""))
                     bearing = pe.calculate_bearing(slat, slon, elat, elon)
-                except:
+                except Exception:
                     bearing = 0.0
                 
                 speed_ms = seg_dist / effort['moving_time']
@@ -304,7 +303,7 @@ try:
                                labels={'estimated_power': 'Virtual Power (W)', 'start_date': 'Date', 'viz_hr': 'HR (Size)'})
             
             st.write("Click a point on the chart below to see the route trace on the map.")
-            event_seg = st.plotly_chart(fig_p, use_container_width=True, on_select="rerun", key="segment_plot")
+            event_seg: Any = st.plotly_chart(fig_p, use_container_width=True, on_select="rerun", key="segment_plot")
 
             selected_effort_poly = None
             if event_seg.selection and event_seg.selection['points']:
@@ -318,12 +317,12 @@ try:
                     act_id = selected_effort['activity_id']
                     act_row = df_activities[df_activities['activity_id'] == act_id].iloc[0]
                     selected_effort_poly = act_row['map_polyline']
-                except:
+                except Exception:
                     pass
 
             # Segment Map
             import folium
-            from streamlit_folium import st_folium
+            from streamlit_folium import st_folium  # type: ignore[import-untyped]
             
             # 1. Try selected effort from chart
             # 2. Fallback to most recent effort in this segment group
@@ -428,7 +427,7 @@ try:
                                  labels={'grade_pct': 'Gradient (%)', 'w_kg': 'Watts/kg'})
 
             st.write("Click a point on the chart below to zoom in on that specific segment's GPS trace.")
-            event_all = st.plotly_chart(fig_all, use_container_width=True, on_select="rerun", key="all_segments_plot")
+            event_all: Any = st.plotly_chart(fig_all, use_container_width=True, on_select="rerun", key="all_segments_plot")
 
             selected_all_seg_id = None
             if event_all.selection and event_all.selection.get('points'):
@@ -508,14 +507,16 @@ try:
                     processed_ids.add(act1['activity_id'])
                     set1 = get_route_points(act1['map_polyline'])
                     
-                    if not set1: continue
+                    if not set1:
+                        continue
 
                     for j, act2 in enumerate(activities_list[i+1:]):
                         if act2['activity_id'] in processed_ids:
                             continue
                         
                         set2 = get_route_points(act2['map_polyline'])
-                        if not set2: continue
+                        if not set2:
+                            continue
                         
                         # Distance check: Must be within 10% of the same length to be a "matched" ride
                         dist_diff = abs(act1['distance'] - act2['distance']) / act1['distance']
@@ -570,7 +571,7 @@ try:
                             
                             st.write("Click a row below to show that specific ride's GPS trace on the map.")
                             
-                            event = st.dataframe(
+                            event: Any = st.dataframe(
                                 df_group[['start_date_str', 'name', 'moving_time_min', 'kph', 'EF', 'average_heartrate', 'total_elevation_gain']].sort_values('start_date_str', ascending=False),
                                 hide_index=True, 
                                 use_container_width=True,
@@ -588,7 +589,7 @@ try:
 
                             # Map Visualization
                             import folium
-                            from streamlit_folium import st_folium
+                            from streamlit_folium import st_folium  # type: ignore[import-untyped]
                             
                             pts = polyline.decode(selected_poly)
                             step = max(1, len(pts) // 100)
