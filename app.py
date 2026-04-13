@@ -5,15 +5,18 @@ import numpy as np
 import polyline
 import plotly.express as px
 import plotly.graph_objects as go
+import os
 from datetime import datetime, timedelta
 from physics import PhysicsEngine, FatigueModel
 from weather import WeatherManager
 
 st.set_page_config(page_title="Cycling Performance Dashboard", layout="wide")
 
+DB_PATH = os.getenv("CYCLING_DB_PATH", "cycling_data.db")
+
 # --- Database Connection ---
 def load_data():
-    conn = sqlite3.connect("cycling_data.db")
+    conn = sqlite3.connect(DB_PATH)
     df_activities = pd.read_sql_query("SELECT * FROM activities", conn)
     df_segments = pd.read_sql_query("SELECT * FROM segments", conn)
     df_efforts = pd.read_sql_query("SELECT * FROM segment_efforts", conn)
@@ -72,7 +75,7 @@ max_hr_input = st.sidebar.number_input("Max Heart Rate", value=190)
 st.sidebar.markdown("---")
 st.sidebar.header("Sync Status")
 try:
-    conn = sqlite3.connect("cycling_data.db")
+    conn = sqlite3.connect(DB_PATH)
     total_act = pd.read_sql_query("SELECT COUNT(*) FROM activities", conn).iloc[0,0]
     synced_act = pd.read_sql_query("SELECT COUNT(DISTINCT activity_id) FROM segment_efforts", conn).iloc[0,0]
     conn.close()
