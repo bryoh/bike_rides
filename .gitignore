@@ -3,3 +3,6 @@ tokens.json
 __pycache__/
 *.db
 .venv/
+.coverage
+.coverage.*
+*.log

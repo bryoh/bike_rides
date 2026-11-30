@@ -3,7 +3,6 @@ from playwright.sync_api import Page, expect
 import subprocess
 import time
 import os
-import sqlite3
 from database import DatabaseManager
 
 @pytest.fixture(scope="module", autouse=True)

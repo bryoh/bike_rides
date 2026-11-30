@@ -28,7 +28,7 @@ class WeatherManager:
         # If not cached, fetch from API
         print(f"Fetching weather for {lat}, {lon} at {timestamp_str}...")
         url = "https://archive-api.open-meteo.com/v1/archive"
-        params = {
+        params: dict[str, str | float] = {
             "latitude": lat,
             "longitude": lon,
             "start_date": date_str,

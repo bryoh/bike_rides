@@ -1,7 +1,5 @@
-import json
 import time
 from datetime import datetime, timedelta
-from stravalib.client import Client
 from auth import TokenManager
 from database import DatabaseManager
 
@@ -24,11 +22,18 @@ class SyncManager:
                 # Filtering: Road rides > 5 miles (approx 8046 meters)
                 if activity.type not in ["Ride", "VirtualRide"]:
                     continue
-                if float(activity.distance) < 8046:
+                
+                distance = activity.distance if activity.distance is not None else 0.0
+                if float(distance) < 8046:
                     continue
                 
                 print(f"Processing Activity: {activity.name} ({activity.start_date})")
                 
+                start_date_iso = activity.start_date.isoformat() if activity.start_date else ""
+                moving_time = float(activity.moving_time) if activity.moving_time is not None else 0.0
+                elapsed_time = float(activity.elapsed_time) if activity.elapsed_time is not None else 0.0
+                total_elevation_gain = float(activity.total_elevation_gain) if activity.total_elevation_gain is not None else 0.0
+
                 cursor.execute("""
                     INSERT OR REPLACE INTO activities (
                         activity_id, name, start_date, distance, moving_time, elapsed_time,
@@ -36,9 +41,8 @@ class SyncManager:
                         average_cadence, type, start_latlng, end_latlng, map_polyline
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
-                    activity.id, activity.name, activity.start_date.isoformat(),
-                    float(activity.distance), float(activity.moving_time),
-                    float(activity.elapsed_time), float(activity.total_elevation_gain),
+                    activity.id, activity.name, start_date_iso,
+                    float(distance), moving_time, elapsed_time, total_elevation_gain,
                     activity.average_heartrate if hasattr(activity, 'average_heartrate') else None,
                     activity.max_heartrate if hasattr(activity, 'max_heartrate') else None,
                     activity.average_cadence if hasattr(activity, 'average_cadence') else None,
@@ -60,9 +64,12 @@ class SyncManager:
             cursor = conn.cursor()
             for effort in activity_details.segment_efforts:
                 segment = effort.segment
+                if not segment:
+                    continue
                 
                 # We prioritize climbs (grade > 3%)
-                if segment.average_grade is None or segment.average_grade < 3.0:
+                avg_grade = segment.average_grade
+                if avg_grade is None or avg_grade < 3.0:
                     continue
                 
                 # Store Segment Details
@@ -72,13 +79,17 @@ class SyncManager:
                         elevation_high, elevation_low, climb_category, city, state
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
-                    segment.id, segment.name, float(segment.distance),
+                    segment.id, segment.name, float(segment.distance) if segment.distance is not None else 0.0,
                     segment.average_grade, segment.maximum_grade,
                     segment.elevation_high, segment.elevation_low,
                     segment.climb_category, segment.city, segment.state
                 ))
                 
                 # Store Effort Details
+                start_date_iso = effort.start_date.isoformat() if effort.start_date else ""
+                moving_time = float(effort.moving_time) if effort.moving_time is not None else 0.0
+                elapsed_time = float(effort.elapsed_time) if effort.elapsed_time is not None else 0.0
+
                 cursor.execute("""
                     INSERT OR REPLACE INTO segment_efforts (
                         effort_id, segment_id, activity_id, start_date,
@@ -86,8 +97,8 @@ class SyncManager:
                         average_heartrate, max_heartrate
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
-                    effort.id, segment.id, activity_id, effort.start_date.isoformat(),
-                    float(effort.elapsed_time), float(effort.moving_time),
+                    effort.id, segment.id, activity_id, start_date_iso,
+                    elapsed_time, moving_time,
                     effort.average_cadence if hasattr(effort, 'average_cadence') else None,
                     effort.average_heartrate if hasattr(effort, 'average_heartrate') else None,
                     effort.max_heartrate if hasattr(effort, 'max_heartrate') else None

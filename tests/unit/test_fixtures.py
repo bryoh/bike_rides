@@ -1,4 +1,3 @@
-import sqlite3
 import os
 
 def test_mock_env_vars(mock_env_vars):

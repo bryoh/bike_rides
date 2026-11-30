@@ -1,8 +1,5 @@
-import pytest
 import responses
-import json
 from weather import WeatherManager
-from database import DatabaseManager
 
 @responses.activate
 def test_fetch_historical_weather_integration(db_manager):

@@ -1,5 +1,4 @@
 import pytest
-import sqlite3
 import os
 import tempfile
 from unittest.mock import patch

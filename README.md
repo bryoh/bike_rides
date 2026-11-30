@@ -83,18 +83,4 @@
 
 ## Production Deployment (Docker + Tailscale)
 
-This app is designed to run privately on your own VPS via Tailscale.
-
-### 1. Initial Setup
-1. Authenticate locally: `python3 auth.py`.
-2. Get a Tailscale Auth Key (reusable) from the Tailscale Admin Console.
-3. Update your `.env` with `TS_AUTHKEY`.
-
-### 2. Deploy
-```bash
-docker compose up -d
-```
-
-### 3. Access
-The app will be available on your Tailnet at `http://bike-rides-app:8501`.
-
+See [TAILSCALE.md](TAILSCALE.md) for the current private HTTPS setup, startup instructions, and recovery details.

@@ -1,8 +1,9 @@
+from typing import Optional
 import sqlite3
 import os
 
 class DatabaseManager:
-    def __init__(self, db_path: str = None):
+    def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path or os.getenv("CYCLING_DB_PATH", "cycling_data.db")
         self.init_db()
 

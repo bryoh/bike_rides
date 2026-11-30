@@ -1,11 +1,8 @@
 import pytest
 import responses
-import json
-from datetime import datetime
 from unittest.mock import MagicMock, patch
 from sync import SyncManager
 from auth import TokenManager
-from database import DatabaseManager
 
 @pytest.fixture
 def mock_token_manager():
