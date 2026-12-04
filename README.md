@@ -1,37 +1,6 @@
 # bike_rides
 
-  > You will act as an expert Python developer, data scientist, and performance cycling coach specializing in the Strava API and physics-based athletic models. My goal is to build an interactive Streamlit
-  dashboard to analyze the last three years of my cycling data, specifically focusing on road climb performance, fatigue tracking, speed improvement, and wind impact.
-  >
-  > I use a Garmin heart rate monitor, cadence sensor, and speed sensor, but I do not have a power meter. Therefore, our analysis must include:
-  > 1. Heart-Rate-Based Fatigue Tracking: Using models like TRIMP (Training Impulse) or HR-TSS to calculate CTL (Chronic Training Load), ATL (Acute Training Load), and TSB (Training Stress Balance). The
-  plan must include a strategy for handling gaps in heart rate data over the 3-year period (e.g., via data imputation or estimated effort).
-  > 2. Virtual Power Estimation (Road Only): Developing a physics-based model to estimate wattage for road cycling. We will use a Total System Weight of 102kg (90kg body weight + 12kg bike/gear) and
-  calculate power based on speed, grade, and wind resistance, assuming a consistent rolling resistance (Crr) for road surfaces.
-  > 3. Environmental Integration (Wind Analysis): Selecting a weather API with a robust free tier for historical data (e.g., Open-Meteo or Visual Crossing). The model must calculate the effective wind
-  component (headwind/tailwind) by comparing the segment's bearing to the wind direction at the time of the effort.
-  > 4. Activity Filtering: Focus specifically on rides longer than 5 miles to ensure the analysis targets meaningful training efforts.
-  >
-  > Before we write any implementation code, provide a comprehensive project plan. This plan should include:
-  > 1. Authentication & Environment: Securely managing the OAuth2 flow using a .env file for client secrets and tokens, including a robust token refresh mechanism for long-term use.
-  > 2. Data Acquisition & Storage: A strategy for fetching three years of activity and segment effort data. Propose a local database schema (e.g., SQLite) to cache this data to avoid API rate limits and
-  handle incremental updates for new rides.
-  > 3. Configuration & Constants: A strategy for a configuration file (or dashboard sidebar) to manage constants like rider weight, bike weight, rolling resistance (Crr), and aerodynamic drag (CdA).
-  > 4. Favorite Climb Identification: A logic for the dashboard to automatically identify and prioritize my most frequent climbing segments for deep analysis.
-  > 5. Streamlit Dashboard Architecture: A plan for building an interactive interface to visualize climbing trends, training load over time, and "wind-adjusted" virtual power on my top segments.
-  > 6. Phased Execution Roadmap: A step-by-step guide from initial authentication to a fully functional dashboard.
-  >
-  > Please ensure the plan emphasizes modularity, data security, and the physics of cycling.
-  >
-  > Communication Style Reference:
-  > - "I want to start working with the strava api to have a better understanding of my ride."
-  > - "First I'd like you to help me plan before executing any code."
-  > - "I have the api client secrets and tokens which need to be in a .env"
-  > - "I will primarily use python for this"
-  > - "I want to analyse segment performance. Track fatigue, improve speed, check wind impact."
-  > - "I have a cadence meter, heart rate monitor from garmin which also measures speed. I'd like a dashboard. I've been riding for 5 years now but lets look at the last 3 years."
-  > - "favourite segments. I'm more interested in climbs. I've never used streamlit but I'm open to it. I dont have an api key."
-  > - "I'm 90kg, bike and gear is about 11-13kg. Only road rides > 5 miles. Gaps in HR data exist. No what-if scenarios."
+
   Project Plan: Strava Performance & Wind-Impact Dashboard
 
   As your lead developer and coach, here is the technical blueprint for your cycling analysis platform.
