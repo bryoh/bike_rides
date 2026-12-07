@@ -1,61 +1,159 @@
-# bike_rides
+# Bike Rides
 
-A Streamlit dashboard for analyzing Strava cycling performance, tracking fitness and fatigue, and exploring wind-adjusted climbing power.
+A Streamlit dashboard for analyzing Strava cycling performance, tracking fitness and fatigue, and comparing climbing efforts with estimated wind-adjusted power.
 
 ![Cycling dashboard showing fitness, fatigue and form trends, weekly training load, and rider settings](docs/images/dashboard.png)
 
 *Dashboard preview using synthetic ride data.*
 
+## What you can do
 
-  Project Plan: Strava Performance & Wind-Impact Dashboard
+- **Training Load:** View fitness (CTL), fatigue (ATL), form (TSB), weekly training impulse, and year-over-year fitness and distance charts.
+- **Climb Analysis:** Explore frequently ridden climbs, estimated power, climbing speed, heart rate, wind conditions, and route maps.
+- **Activity Log:** Browse ride dates, names, distance, elevation gain, and average heart rate.
+- **Matched Rides:** Compare repeated routes using duration and estimated aerobic efficiency, and select a ride to view its GPS trace.
 
-  As your lead developer and coach, here is the technical blueprint for your cycling analysis platform.
+The sidebar controls resting and maximum heart rate, route matching sensitivity, total rider-and-bike weight, aerodynamic drag (CdA), and rolling resistance (Crr).
 
-  1. Authentication & Security
-   * Mechanism: We will use the stravalib Python library to handle the OAuth2 flow.
-   * Token Persistence: Since Strava tokens expire every 6 hours, we will implement a TokenManager class. It will store the access_token, refresh_token, and expires_at in a local tokens.json (ignored by
-     git).
-   * Environment: A .env file will hold STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET.
+## Getting started
 
-  2. Data Architecture (The "Vault")
-  To avoid hitting Strava's rate limits (100 requests per 15 mins) and the weather API limits, we will use SQLite.
-   * Table: Activities: Metadata for rides > 5 miles (ID, date, distance, total elevation, avg HR).
-   * Table: Segment_Efforts: Detailed data for every time you've crossed a "climb" segment.
-   * Table: Weather_Cache: Stores wind speed/direction for specific coordinates and timestamps to prevent redundant API calls.
-   * Sync Logic: A script will perform a "Backfill" (last 3 years) on the first run and "Incremental" updates (last 30 days) thereafter.
+You need Python 3.10 or newer, a Strava account with cycling activities, and Strava API application credentials. Run the commands below from the project directory.
 
-  3. Physics & Performance Modeling
-   * Virtual Power ($P_{total}$): We will calculate $P_{gravity} + P_{rolling} + P_{aero}$.
-       * $P_{gravity} = m \cdot g \cdot v \cdot \text{grade}$
-       * $P_{aero} = 0.5 \cdot CdA \cdot \rho \cdot (v_{bike} + v_{wind\_comp})^2 \cdot (v_{bike} + v_{wind\_comp})$
-   * Effective Wind: We will use the Haversine formula to calculate the bearing between the start and end GPS coordinates of a segment. We will then calculate the cosine of the difference between the
-     segment bearing and the wind bearing to determine the headwind/tailwind penalty.
-   * Fatigue (The Impulse-Response Model):
-       * We will use TRIMP (Training Impulse). For gaps in HR data, we will use a "Relative Perceived Exertion" (RPE) proxy based on your historical Power-to-HR ratio for similar elevation profiles.
-       * CTL (Fitness): 42-day rolling weighted average.
-       * ATL (Fatigue): 7-day rolling weighted average.
-       * TSB (Form): $CTL - ATL$.
+### 1. Install dependencies
 
-  4. Environmental Data
-   * Provider: Open-Meteo Historical API. It is free for non-commercial use, requires no API key, and provides hourly historical wind data based on lat/long.
-   * Interpolation: We will fetch the weather for the hour of your ride and apply it to all segments within that activity.
+```bash
+git clone https://github.com/bryoh/bike_rides.git
+cd bike_rides
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-  5. Streamlit Dashboard Layout
-   * Sidebar: Inputs for "Total System Weight" (defaulting to 102kg), "CdA" (Aerodynamic drag slider), and "Crr" (Rolling resistance).
-   * Tab 1: Training Load: A multi-axis line chart showing Fitness (CTL), Fatigue (ATL), and Form (TSB) over the 3-year period.
-   * Tab 2: Segment Analysis: A dropdown to select from your "Most Frequent Climbs." This will show a scatter plot of Speed vs. Wind-Adjusted Power to visualize if you are getting faster for the same
-     effort.
-   * Tab 3: Ride Log: A searchable table of all road rides > 5 miles.
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` instead.
 
-  6. Phased Execution Roadmap
-   1. Phase 1 (Setup): Create the .env, initialize SQLite, and complete the OAuth2 handshake.
-   2. Phase 2 (The Big Sync): Download 3 years of activity headers and filter for road rides > 5 miles.
-   3. Phase 3 (Climb Mining): Identify your top 10 most-ridden climbing segments and fetch all historical efforts for them.
-   4. Phase 4 (The Physics Engine): Implement the Virtual Power and TRIMP logic; integrate Open-Meteo data.
-   5. Phase 5 (Dashboard): Build the Streamlit interface and visualization charts.
+### 2. Configure Strava
 
-  Next Step: Once you are ready, we will begin Phase 1 by setting up the authentication script.
+Create an API application in your Strava account settings. For local use, set its authorization callback domain to `localhost` and create a `.env` file in the project root:
 
-## Production Deployment (Docker + Tailscale)
+```dotenv
+STRAVA_CLIENT_ID=your_client_id
+STRAVA_CLIENT_SECRET=your_client_secret
+STRAVA_REDIRECT_URI=http://localhost:8282
+```
 
-See [TAILSCALE.md](TAILSCALE.md) for the current private HTTPS setup, startup instructions, and recovery details.
+Use your own client ID and secret. The current Docker setup does not require a Tailscale auth key.
+
+### 3. Authorize your account
+
+```bash
+python auth.py
+```
+
+Open the URL printed by the script, authorize access, and copy the `code` query parameter from the redirected browser URL into the terminal prompt. The script does not run a callback web server, so the browser may show a connection error after redirecting; you can still copy the code from its address bar.
+
+Authorization is saved in `tokens.json`. Later syncs refresh expiring tokens automatically.
+
+### 4. Import rides and weather
+
+```bash
+python database.py
+python sync.py
+python weather.py
+```
+
+Each sync reads activity headers from the last three years and imports segment efforts for up to ten activities without stored efforts. Run `python sync.py` again to process more activities, then rerun `python weather.py` to fill missing weather data. Activities without qualifying climbs may be checked again on later runs.
+
+### 5. Open the dashboard
+
+```bash
+streamlit run app.py
+```
+
+Open `http://localhost:8501`. The **Fetch More Data (Next Batch)** button runs the sync and weather scripts and reloads the dashboard. Keep the terminal open while the app is running; press Ctrl+C to stop it.
+
+## How it works
+
+### Data collection and storage
+
+`auth.py` handles Strava OAuth authorization and token refresh. `sync.py` stores `Ride` and `VirtualRide` activities of at least 8,046 metres and imports segment efforts for climbs with an average grade of at least 3%.
+
+The app stores its data locally in `cycling_data.db`:
+
+| Table | Contents |
+| --- | --- |
+| `activities` | Ride summaries, timing, heart rate, coordinates, and route polylines |
+| `segments` | Climb names, distance, gradient, and elevation |
+| `segment_efforts` | Individual attempts, timing, heart rate, and weather |
+| `weather_cache` | Historical weather responses reused by location and timestamp |
+
+`weather.py` looks up historical Open-Meteo wind and temperature for the activity's starting coordinates and the hour of each effort. Missing coordinates prevent weather enrichment for that effort. Wind data is an approximation of conditions along the climb.
+
+### Fitness and fatigue
+
+`physics.py` calculates training impulse (TRIMP) from ride duration and heart rate reserve. The dashboard fills missing heart rate with the median for the activity type, falling back to 140 bpm when no median is available.
+
+Daily training impulse feeds exponential moving averages with 42-day and 7-day spans for fitness (CTL) and fatigue (ATL). Form (TSB) is fitness minus fatigue. Days without activities contribute zero training impulse.
+
+### Power estimates and route comparisons
+
+Virtual power combines gravitational, rolling resistance, and aerodynamic power using speed, gradient, total weight, CdA, Crr, and available wind data. Climb wind adjustment approximates direction using the activity's start and end coordinates. These values are model estimates rather than power-meter measurements.
+
+Matched rides are grouped using overlap between rounded GPS points and a ride distance difference of at most 10%. Adjust the route match threshold in the sidebar to change the required overlap.
+
+## Running with Docker
+
+Complete local authorization and initialize the database first so `.env`, `tokens.json`, and `cycling_data.db` exist, then run:
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://localhost:18502`. Compose mounts the database and token file so they persist across container replacements. The dashboard's sync button can import additional data inside the container.
+
+```bash
+docker compose logs -f bike-rides
+docker compose down
+```
+
+The Compose file publishes port 18502 on all host interfaces. Restrict access through your host firewall or change the binding to `127.0.0.1:18502:8501` for access only from the host. See [TAILSCALE.md](TAILSCALE.md) for this installation's private HTTPS routing and recovery notes.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `app.py` | Streamlit interface, charts, maps, and route comparisons |
+| `auth.py` | Strava authorization and token management |
+| `database.py` | SQLite schema initialization and migrations |
+| `sync.py` | Activity and climb effort imports |
+| `weather.py` | Historical weather lookup and caching |
+| `physics.py` | Power estimates and training load calculations |
+| `tests/` | Unit, integration, and browser tests |
+
+The dashboard and database manager accept `CYCLING_DB_PATH` to override the database location. The weather command uses `cycling_data.db` by default; its `WeatherManager` class accepts a custom path when used from Python.
+
+## Tests
+
+With the virtual environment activated:
+
+```bash
+python -m pytest tests/unit tests/integration
+```
+
+For browser tests, install Chromium and run the end-to-end suite:
+
+```bash
+python -m playwright install chromium
+python -m pytest tests/e2e
+```
+
+The current browser fixture uses a fixed virtual environment path in `tests/e2e/test_dashboard.py`; update it for your checkout before running elsewhere. It starts Streamlit on port 8501, which must be available.
+
+## Troubleshooting
+
+- **No tokens found:** Run `python auth.py` from the project directory and complete authorization.
+- **No activities found:** Run `python sync.py`. Only qualifying cycling activities in the last three years are imported.
+- **Empty climb analysis or an indexing error:** Import more batches until there are qualifying climb efforts. The current climb view assumes at least one imported climb.
+- **Rate limit reached:** Wait before retrying the sync; each run processes only a small batch of activity details.
+- **Missing weather or route maps:** Check that the source activities include GPS coordinates and route polylines, then rerun sync and weather enrichment.
+
+Keep `.env`, `tokens.json`, and ride databases private. They contain credentials or personal activity data and are excluded from Git. Back up the database and token file before replacing or moving your installation.
