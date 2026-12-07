@@ -1,5 +1,11 @@
 # bike_rides
 
+A Streamlit dashboard for analyzing Strava cycling performance, tracking fitness and fatigue, and exploring wind-adjusted climbing power.
+
+![Cycling dashboard showing fitness, fatigue and form trends, weekly training load, and rider settings](docs/images/dashboard.png)
+
+*Dashboard preview using synthetic ride data.*
+
 
   Project Plan: Strava Performance & Wind-Impact Dashboard
 
