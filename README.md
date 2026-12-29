@@ -157,3 +157,9 @@ The current browser fixture uses a fixed virtual environment path in `tests/e2e/
 - **Missing weather or route maps:** Check that the source activities include GPS coordinates and route polylines, then rerun sync and weather enrichment.
 
 Keep `.env`, `tokens.json`, and ride databases private. They contain credentials or personal activity data and are excluded from Git. Back up the database and token file before replacing or moving your installation.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+The license applies to the project source code. It does not grant rights to personal activity data, Strava content, or third-party data and services.
